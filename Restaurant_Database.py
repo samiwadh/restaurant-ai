@@ -1,0 +1,85 @@
+
+import sqlite3
+
+# Connect to an in-memory database
+con = sqlite3.connect(":memory:")
+
+# Enable foreign key constraints
+con.execute("PRAGMA foreign_keys = ON")
+
+def q(sql, params=()):
+    """Run a query and print the result."""
+    cur = con.execute(sql, params)
+
+    if cur.description:
+        cols = [c[0] for c in cur.description]
+        rows = cur.fetchall()
+
+        print(" | ".join(cols))
+        print("-" * 50)
+
+        for row in rows:
+            print(" | ".join(str(x) for x in row))
+
+# Create database tables
+con.executescript("""
+CREATE TABLE dishes (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    category TEXT NOT NULL,
+    price REAL NOT NULL CHECK (price > 0),
+    cost REAL,
+    allergens TEXT DEFAULT ''
+);
+
+CREATE TABLE orders (
+    id INTEGER PRIMARY KEY,
+    table_number INTEGER NOT NULL,
+    created_at TEXT
+);
+
+CREATE TABLE order_items (
+    id INTEGER PRIMARY KEY,
+    order_id INTEGER NOT NULL REFERENCES orders(id),
+    dish_id INTEGER NOT NULL REFERENCES dishes(id),
+    quantity INTEGER NOT NULL DEFAULT 1 CHECK (quantity > 0)
+);
+""")
+
+print("Tables created successfully!")
+
+# Display tables
+q("SELECT name FROM sqlite_master WHERE type='table'")
+
+
+
+con.executescript(
+"""
+INSERT INTO dishes (name, category, price, cost, allergens) VALUES
+('Margherita', 'Pizza', 8.5, 2.1, 'gluten,milk'),
+('Diavola', 'Pizza', 10.0, 2.8, 'gluten,milk'),
+('Carbonara', 'Pasta', 12.0, 3.0, 'gluten,egg,milk'),
+('Arrabbiata', 'Pasta', 9.5, 1.6, 'gluten'),
+('Insalata', 'Salad', 7.0, 1.9, ''),
+('Tiramisu', 'Dessert', 6.0, 1.5, 'egg,milk,gluten'),
+('Sorbetto', 'Dessert', 5.0, 1.0, ''),
+('Risotto', 'Main', 14.0, NULL, 'milk');
+Insert into orders (table_number, created_at) VALUES
+(1, '2026-11-20 12:30'),
+(2, '2026-11-20 13:05'),
+(3, '2026-11-20 20:10'),
+(1, '2026-11-21 12:45'),
+(4, '2026-11-21 20:30'),
+(2, '2026-11-22 19:55');
+
+INSERT INTO order_items (order_id, dish_id, quantity) VALUES
+(1, 1, 2), (1, 5, 1),
+(2, 3, 1), (2, 6, 2),
+(3, 2, 2), (3, 4, 1), (3, 7, 2),
+(4, 1, 1), (4, 3, 2),
+(5, 1, 3), (5, 6, 1),
+(6, 3, 1), (6, 2, 1), (6, 6, 1);
+"""
+)
+
+print("Data inserted successfully!")
