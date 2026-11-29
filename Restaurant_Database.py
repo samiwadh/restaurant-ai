@@ -83,3 +83,11 @@ INSERT INTO order_items (order_id, dish_id, quantity) VALUES
 )
 
 print("Data inserted successfully!")
+
+
+
+q("SELECT * FROM dishes")
+q("SELECT * FROM orders")
+q("SELECT COUNT(*) AS order_items FROM order_items")
+
+q("select name , category ,price  from dishes where price < 10 and category <> 'Dessert'")
