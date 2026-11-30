@@ -214,5 +214,113 @@ ORDER BY price DESC
 """)
 
 # null handling : coalesce : return first non-null value
-q("""select name, cost, coalesce(cost, price) as effective_cost from dishes
-""")    
+q("""select  name, price, cost,
+        ROUND(price - cost, 2)  AS margin,
+        ROUND(price - COALESCE(cost, 0), 2) AS margin_if_cost_0
+FROM dishes WHERE category IN ('Main', 'Pasta')""")    
+
+
+## subqueries and CTEs with WITH clause
+# A CTE gives a name to a temporary result, so long queries read top to bottom.
+# Analysts and engineersuse them all the time.
+
+q("""
+WITH dish_revenue AS (
+SELECT d.id, d.name, d.category,
+SUM(oi.quantity * d.price) AS revenue
+FROM dishes d
+JOIN order_items oi ON oi.dish_id = d.id
+GROUP BY d.id
+),
+category_avg AS (
+SELECT category, AVG(revenue) AS avg_rev
+FROM dish_revenue GROUP BY category
+)
+SELECT r.name, r.category, r.revenue, ROUND(c.avg_rev, 2) AS category_avg
+FROM dish_revenue r
+JOIN category_avg c USING (category)
+WHERE r.revenue > c.avg_rev
+""")
+
+# Subquery version of a simple question (“dishes more expensive than averageˮ):
+q("""select name, category, price
+from dishes
+where price > (select avg(price) from dishes)""")
+
+
+
+
+### important 
+
+##Window functions
+##A window function computes over related rows without collapsing them (unlike GROUP BY)Very common in interviews
+
+q("""
+SELECT name, category, price,
+RANK()     
+OVER (PARTITION BY category ORDER BY price DESC) AS rank_in_cat,
+ROUND(AVG(price) OVER (PARTITION BY category), 2)           
+AS cat_avg,
+ROUND(price - AVG(price) OVER (PARTITION BY category), 2)   AS diff_from_avg
+FROM dishes
+ORDER BY category, rank_in_cat
+""")
+
+
+## Running total of revenue by day:
+
+
+q("""
+WITH daily AS (
+SELECT DATE(o.created_at) AS day, SUM(oi.quantity * d.price) AS revenue
+FROM orders o
+JOIN order_items oi ON oi.order_id = o.id
+JOIN dishes d ON d.id = oi.dish_id
+GROUP BY day
+)
+SELECT day, revenue,
+SUM(revenue) OVER (ORDER BY day) AS running_total,
+LAG(revenue) OVER (ORDER BY day) AS previous_day
+FROM daily
+""")
+
+
+#### 2.14 Indexes and query plans
+##An index is like the index of a book: the database finds rows without reading the whole table. Add
+##indexes on columns you filter or join on often (foreign keys, dates)
+
+q("EXPLAIN QUERY PLAN SELECT * FROM order_items WHERE dish_id = 3")
+con.execute("CREATE INDEX idx_items_dish ON order_items(dish_id)")
+q("EXPLAIN QUERY PLAN SELECT * FROM order_items WHERE dish_id = 3")
+
+
+##  Transactions
+# A transaction groups changes so they all succeed or all fail. Example: creating an order and its items
+# must happen together
+
+
+try:
+    with con:                                    # starts a transaction, commits at the end
+        cur = con.execute("INSERT INTO orders (table_number, created_at) VALUES (5, '2026-11-23 13:00')")
+        new_id = cur.lastrowid
+        con.execute("INSERT INTO order_items (order_id, dish_id, quantity) VALUES (?, ?, ?)", (new_id, 1, 1))
+        con.execute("INSERT INTO order_items (order_id, dish_id, quantity) VALUES (?, ?, ?)", (new_id, 99, 1))  # dish 99 doesn't exist
+except sqlite3.IntegrityError as e:
+    print("Rolled back:", e)
+q("SELECT COUNT(*) AS orders FROM orders") # still 6: the whole order was undone
+### This is the A in ACID Atomicity, Consistency, Isolation, Durability),
+# the guarantee SQL databases give and many NoSQL setups give only partly.
+
+
+##  Views
+
+## A view is a saved query you can select from like a table.
+# Good for dashboards and for giving an LLM a simple table to read.
+con.execute("""
+CREATE VIEW dish_sales AS
+SELECT d.name, d.category, COALESCE(SUM(oi.quantity), 0) AS units
+FROM dishes d LEFT JOIN order_items oi ON oi.dish_id = d.id
+GROUP BY d.id
+""")
+q("SELECT * FROM dish_sales WHERE units = 0")
+
