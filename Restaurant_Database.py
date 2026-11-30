@@ -85,13 +85,14 @@ INSERT INTO order_items (order_id, dish_id, quantity) VALUES
 print("Data inserted successfully!")
 
 
-
+# Query the database
 q("SELECT * FROM dishes")
 q("SELECT * FROM orders")
 q("SELECT COUNT(*) AS order_items FROM order_items")
 
 q("select name , category ,price  from dishes where price < 10 and category <> 'Dessert'")
 
+# find the most expensive dish in each category
 q("""
 SELECT d.name, d.category, d.price, o.table_number, o.created_at
 FROM dishes d
@@ -99,5 +100,11 @@ JOIN order_items oi ON d.id = oi.dish_id
 JOIN orders o ON oi.order_id = o.id
 """)
 
-
+# using the WHERE clause to filter out dishes with certain allergens
 q("""select name ,allergens from dishes where allergens not like '%gluten%' and allergens not like '%milk%' and allergens not like '%egg%'""")
+q("""select name from dishes where cost is null""")
+
+
+# Update the cost of a dish
+con.execute("UPDATE dishes SET cost = 9.0 WHERE name = 'Margherita'")
+q("SELECT name, cost FROM dishes WHERE name = 'Margherita'")
