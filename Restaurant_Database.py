@@ -91,3 +91,13 @@ q("SELECT * FROM orders")
 q("SELECT COUNT(*) AS order_items FROM order_items")
 
 q("select name , category ,price  from dishes where price < 10 and category <> 'Dessert'")
+
+q("""
+SELECT d.name, d.category, d.price, o.table_number, o.created_at
+FROM dishes d
+JOIN order_items oi ON d.id = oi.dish_id
+JOIN orders o ON oi.order_id = o.id
+""")
+
+
+q("""select name ,allergens from dishes where allergens not like '%gluten%' and allergens not like '%milk%' and allergens not like '%egg%'""")
