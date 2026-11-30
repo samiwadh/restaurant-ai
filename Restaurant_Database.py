@@ -101,10 +101,75 @@ JOIN orders o ON oi.order_id = o.id
 """)
 
 # using the WHERE clause to filter out dishes with certain allergens
-q("""select name ,allergens from dishes where allergens not like '%gluten%' and allergens not like '%milk%' and allergens not like '%egg%'""")
+q("""select name ,allergens 
+    from dishes 
+    where allergens not like '%gluten%' and 
+    allergens not like '%milk%' and allergens not like '%egg%'""")
+
 q("""select name from dishes where cost is null""")
 
 
 # Update the cost of a dish
 con.execute("UPDATE dishes SET cost = 9.0 WHERE name = 'Margherita'")
 q("SELECT name, cost FROM dishes WHERE name = 'Margherita'")
+
+
+# Delete a dish from the menu
+##con.execute("DELETE FROM dishes WHERE name = 'Sorbetto'")
+q("SELECT * FROM dishes WHERE name = 'Sorbetto'")
+
+# readd the deleted dish to the menu
+con.executescript
+("""
+INSERT INTO dishes (name, category, price, cost, allergens) VALUES
+('Sorbetto', 'Dessert', 5.0, 1.0, '')""")
+
+
+q("SELECT * FROM dishes WHERE name = 'Sorbetto'")
+
+
+
+# Aggregate functions and GROUP BY
+q("""
+SELECT
+    category,
+    COUNT(*) AS n_dishes,
+    ROUND(AVG(price), 2) AS avg_price,
+    MIN(price) AS cheapest,
+    MAX(price) AS most_expensive    
+FROM dishes
+GROUP BY category
+ORDER BY avg_price DESC
+""")
+
+# having : filter after grouping
+
+q("""select category, count(*) as n_dishes, avg(price) as avg_price
+from dishes  
+group by category
+having count(*) >=8
+""")
+
+q("""
+SELECT
+    category,                      -- Show category
+    COUNT(*) AS n_dishes,          -- Count dishes in category
+    ROUND(AVG(price), 2) AS avg_price -- Calculate average price
+FROM dishes                        -- Source table
+WHERE price > 5                    -- Filter individual dishes first
+GROUP BY category                  -- Group remaining dishes by category
+HAVING COUNT(*) >= 2               -- Keep groups with at least 2 dishes
+ORDER BY avg_price DESC            -- Sort by average price (highest first)
+LIMIT 3;                           -- Display only the first 3 groups
+""")
+
+
+# join : combine tables
+q("""select o.id as order_id, o.table_number, o.created_at, 
+    d.name as dish_name, d.category, d.price, oi.quantity
+    from orders o
+    join order_items oi on o.id = oi.order_id   
+    join dishes d on oi.dish_id = d.id
+    where o.id In (1, 2, 3)
+    order by o.id"""
+    )

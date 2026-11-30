@@ -96,3 +96,7 @@ async def main():
     print(f"{time.perf_counter() - t:.1f}s")    # 2.0s
 
 asyncio.run(main())
+
+
+
+
