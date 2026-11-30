@@ -164,7 +164,9 @@ LIMIT 3;                           -- Display only the first 3 groups
 """)
 
 
-# join : combine tables
+# join : combine tables 
+## Inner join or join : only rows that match in both tables
+
 q("""select o.id as order_id, o.table_number, o.created_at, 
     d.name as dish_name, d.category, d.price, oi.quantity
     from orders o
@@ -173,3 +175,44 @@ q("""select o.id as order_id, o.table_number, o.created_at,
     where o.id In (1, 2, 3)
     order by o.id"""
     )
+
+
+# left join : all rows from the left table and matching rows from the right table,
+# if no match, NULLs are returned for right table columns
+q("""SELECT d.name, COUNT(oi.id) AS times_ordered
+FROM dishes d
+LEFT JOIN order_items oi ON oi.dish_id = d.id
+GROUP BY d.id
+ORDER BY times_ordered"""
+    )
+
+# indurty question Revenue per dish (top sellers):
+q("""select d.name, sum(oi.quantity) as units , sum(oi.quantity * d.price) as revenue
+    from order_items oi
+    join dishes d on oi.dish_id = d.id
+    group by d.id
+    order by revenue desc
+    """)
+
+# revenue per day 
+q("""select date(o.created_at) as order_date, sum(oi.quantity * d.price) as daily_revenue
+    from orders o
+    join order_items oi on o.id = oi.order_id
+    join dishes d on oi.dish_id = d.id
+    group by date(o.created_at)
+    order by order_date
+    """)
+
+
+# CASE  if/else inside SQL
+q(""" SELECT name, price,
+            CASE WHEN price >= 12 THEN 'premium'
+                WHEN price >= 8  THEN 'standard'
+                ELSE 'budget' END AS price_band
+FROM dishes
+ORDER BY price DESC
+""")
+
+# null handling : coalesce : return first non-null value
+q("""select name, cost, coalesce(cost, price) as effective_cost from dishes
+""")    
