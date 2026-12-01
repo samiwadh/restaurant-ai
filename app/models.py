@@ -1,3 +1,4 @@
+
 # the sqlite3 driven connect, query, fetch
 
 import sqlite3
@@ -60,7 +61,6 @@ print(con.execute("SELECT COUNT(*) FROM dishes").fetchone()[0], "dishes (unchang
 ## The third row broke the protecting you.UNIQUE rule, so none of the three rows was saved. That is the transaction
 
 
-
 ########################## Now working with the ORM SQLAlchemy
 
 
@@ -83,21 +83,25 @@ class Dish(Base):
     items: Mapped[list["OrderItem"]] = relationship(back_populates="dish")
     def __repr__(self) -> str:
         return f"Dish({self.name!r}, {self.price})"
+    
 class Order(Base):
     __tablename__ = "orders"
+    
     id: Mapped[int] = mapped_column(primary_key=True)
     table_number: Mapped[int]
     created_at: Mapped[datetime] = mapped_column(default=lambda: 
 datetime.now(timezone.utc))
-
+    items: Mapped[list["OrderItem"]] = relationship(
+        back_populates="order", cascade="all, delete-orphan")
+    
 class OrderItem(Base):
     __tablename__ = "order_items"
 # "| None" = column can be NULL
-    items: Mapped[list["OrderItem"]] = relationship(
-        back_populates="order", cascade="all, delete-orphan")
+    
     id: Mapped[int] = mapped_column(primary_key=True)
     order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), index=True)
     dish_id: Mapped[int] = mapped_column(ForeignKey("dishes.id"), index=True)
     quantity: Mapped[int] = mapped_column(default=1)
     order: Mapped["Order"] = relationship(back_populates="items")
     dish: Mapped["Dish"] = relationship(back_populates="items")
+    
