@@ -44,3 +44,60 @@ con.commit()
 print(con.execute("SELECT COUNT(*) FROM dishes").fetchone()[0], "dishes")
 
 # The same rule applies when an LLM generates values for a query: always pass them as parameters.
+
+
+# Insert many rows and handle errors
+new_dishes = [("Diavola", "Pizza", 10.0), ("Sorbetto", "Dessert", 5.0), ("Margherita", 
+"Pizza", 9.0)]
+try:
+    with con:   # transaction: all or nothing
+        con.executemany("INSERT INTO dishes (name, category, price) VALUES (?, ?, ?)", new_dishes)
+except sqlite3.IntegrityError as e:
+    print("Not inserted:", e)
+print(con.execute("SELECT COUNT(*) FROM dishes").fetchone()[0], "dishes (unchanged)")
+
+
+## The third row broke the protecting you.UNIQUE rule, so none of the three rows was saved. That is the transaction
+
+
+
+########################## Now working with the ORM SQLAlchemy
+
+
+
+
+from datetime import datetime, timezone
+from sqlalchemy import ForeignKey, String
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+class Base(DeclarativeBase):
+    pass
+
+class Dish(Base):
+    __tablename__ = "dishes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80), unique=True)
+    category: Mapped[str] = mapped_column(String(40), index=True)
+    price: Mapped[float]
+    cost: Mapped[float | None]                    
+    allergens: Mapped[str] = mapped_column(default="")
+    items: Mapped[list["OrderItem"]] = relationship(back_populates="dish")
+    def __repr__(self) -> str:
+        return f"Dish({self.name!r}, {self.price})"
+class Order(Base):
+    __tablename__ = "orders"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    table_number: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(default=lambda: 
+datetime.now(timezone.utc))
+
+class OrderItem(Base):
+    __tablename__ = "order_items"
+# "| None" = column can be NULL
+    items: Mapped[list["OrderItem"]] = relationship(
+        back_populates="order", cascade="all, delete-orphan")
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), index=True)
+    dish_id: Mapped[int] = mapped_column(ForeignKey("dishes.id"), index=True)
+    quantity: Mapped[int] = mapped_column(default=1)
+    order: Mapped["Order"] = relationship(back_populates="items")
+    dish: Mapped["Dish"] = relationship(back_populates="items")
