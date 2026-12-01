@@ -1,6 +1,4 @@
 
-########################## Now working with the ORM SQLAlchemy
-
 from datetime import datetime, timezone
 from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -43,3 +41,4 @@ class OrderItem(Base):
     
     
     
+

@@ -1,0 +1,25 @@
+from sqlalchemy import select
+from app.db import SessionLocal, init_db
+from app.models import Dish, Order, OrderItem
+
+init_db()
+with SessionLocal() as session:
+    already_seeded = session.scalar(select(Dish).limit(1)) is not None
+    if not already_seeded:
+        session.add_all([
+            Dish(name="Margherita", category="Pizza", price=8.5, cost=2.1, allergens="gluten,milk"),
+            Dish(name="Carbonara",  category="Pasta", price=12.0, cost=3.0, allergens="gluten,egg,milk"),
+            Dish(name="Insalata",   category="Salad", price=7.0, cost=1.9, allergens=""),
+        ])
+        session.commit()
+        print("seeded dishes")
+    else:
+        print("dishes already exist, skipping seed")
+
+    order = Order(table_number=4, items=[
+        OrderItem(dish_id=1, quantity=2),
+        OrderItem(dish_id=3, quantity=1),
+    ])
+    session.add(order)
+    session.commit()
+    print("new order id:", order.id)
