@@ -27,3 +27,5 @@ SessionLocal = sessionmaker(bind=engine)
 
 def init_db() -> None:
     Base.metadata.create_all(engine) # CREATE TABLE IF NOT EXISTS ...
+    
+    

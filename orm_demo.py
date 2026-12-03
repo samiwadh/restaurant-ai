@@ -43,3 +43,23 @@ with SessionLocal() as session:
         print(d.name, d.price)
     pizza = session.scalars(select(Dish).where(Dish.category == "Pizza")).all()
     first = session.scalars(select(Dish).where(Dish.name == "Sushi")).first()   # None
+    
+    
+    
+# update and delete
+
+with SessionLocal() as session:
+    dish = session.get(Dish, 2)
+    dish.price = 9.0
+    session.commit()
+    print("updated price:", dish.name, dish.price)
+    dish = session.get(Dish, 3)
+    dish.is_active = False          # hide from the menu, keep the history
+    session.commit()
+
+    active = session.scalars(select(Dish).where(Dish.is_active == True)).all()
+    print("On the menu:", [d.name for d in active])
+
+    order = session.get(Order, 1)
+    for item in order.items:
+        print(item.quantity, "x", item.dish.name)   # Insalata still appears here
