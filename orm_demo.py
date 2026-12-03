@@ -1,3 +1,4 @@
+## 
 from sqlalchemy import select
 from app.db import SessionLocal, init_db
 from app.models import Dish, Order, OrderItem
@@ -23,3 +24,22 @@ with SessionLocal() as session:
     session.add(order)
     session.commit()
     print("new order id:", order.id)
+    
+    
+    
+    
+    
+    
+            
+        #Read SELECT
+        
+from sqlalchemy import select
+        
+with SessionLocal() as session:
+    dish = session.get(Dish, 1)         #by primary key
+    print(dish.name, dish.price)
+    stmt = select(Dish).where(Dish.price < 10).order_by(Dish.price.desc())
+    for d in session.scalars(stmt):                 # scalars() -> objects
+        print(d.name, d.price)
+    pizza = session.scalars(select(Dish).where(Dish.category == "Pizza")).all()
+    first = session.scalars(select(Dish).where(Dish.name == "Sushi")).first()   # None
