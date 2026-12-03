@@ -21,9 +21,9 @@ from app.models import Base
 
 DATABASE_URL = "sqlite:///restaurant.db"
 
-engine = create_engine(DATABASE_URL, echo=False)
+engine = create_engine(DATABASE_URL, echo=False)  # echo=True prints every SQL query
 SessionLocal = sessionmaker(bind=engine)
 
 
 def init_db() -> None:
-    Base.metadata.create_all(engine)
+    Base.metadata.create_all(engine) # CREATE TABLE IF NOT EXISTS ...
