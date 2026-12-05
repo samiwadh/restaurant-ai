@@ -14,6 +14,7 @@ class Dish(Base):
     cost: Mapped[float | None]                    
     allergens: Mapped[str] = mapped_column(default="")
     is_active: Mapped[bool] = mapped_column(default=True)
+    is_available: Mapped[bool] = mapped_column(default=True, server_default="1")
     items: Mapped[list["OrderItem"]] = relationship(back_populates="dish")
     def __repr__(self) -> str:
         return f"Dish({self.name!r}, {self.price})"
