@@ -1,4 +1,4 @@
-## 
+                            ##           Create INSERT
 from sqlalchemy import select
 from app.db import SessionLocal, init_db
 from app.models import Dish, Order, OrderItem
@@ -25,13 +25,8 @@ with SessionLocal() as session:
     session.commit()
     print("new order id:", order.id)
     
-    
-    
-    
-    
-    
-            
-        #Read SELECT
+
+                                 # Read SELECT
         
 from sqlalchemy import select
         
@@ -46,7 +41,7 @@ with SessionLocal() as session:
     
     
     
-# update and delete
+                                # update and delete
 
 with SessionLocal() as session:
     dish = session.get(Dish, 1) # -> SELECT * FROM dishes WHERE id=1
@@ -59,14 +54,14 @@ with SessionLocal() as session:
 
 
 
-    # Relationships: navigate instead of joining
+                                 # Relationships: navigate instead of joining
 with SessionLocal() as session:
     order = session.get(Order, 1)
     for item in order.items:                         
         print(item.quantity, "x", item.dish.name, "=", item.quantity * item.dish.price)
         
         
-# Aggregations and joins
+                            # Aggregations and joins
 
 from sqlalchemy import func
 # SQLAlchemy runs the JOIN for you
@@ -96,7 +91,7 @@ orders = session.scalars(stmt).all()
 ## Interviewers love this question. Answer: “I check the SQL with echo =true and fix N+1 with selectinload or a join.ˮ
 
 
-# Transactions and rollback
+                                # Transactions and rollback
 
 def place_order(table_number: int, lines: list[tuple[int, int]]) -> int:
     """lines = [(dish_id, quantity), ...]. Saves everything or nothing."""
@@ -119,3 +114,34 @@ from sqlalchemy import text
 with SessionLocal() as session:
     rows = session.execute(text("""select name ,price from dishes 
                                 where category=:cat order by price"""), {"cat": "Pizza"}).all()
+    
+    
+    
+                                #  Migrations with Alembic
+
+### In a real product you cannot delete the database to add a column: it contains customers' data. Alembic
+### records each schema change as a versioned script, like Git for your tables
+
+### pip install alembic
+### alembic init migrations
+# 1) in alembic.ini set: sqlalchemy.url = sqlite:///restaurant.db
+# 2) in migrations/env.py set: from app.models import Base ; target_metadata = Base.metadata
+### alembic revision --autogenerate -m "create tables"   # writes a migration script
+### alembic upgrade head                                 
+# applies it
+# later: add a column in models.py (e.g. is_available: Mapped[bool] = 
+### mapped_column(default=True))
+### alembic revision --autogenerate -m "add is_available"
+### alembic upgrade head
+
+
+
+                                        # Moving to PostgreSQL
+#Only the URL and the driver change; your models and queries stay the same. This is one of the main
+##benefits of an ORM.
+
+#pip install "psycopg[binary]"
+# DATABASE_URL = "postgresql+psycopg://postgres:secret@localhost:5432/restaurant"
+#You will run PostgreSQL with Docker in Chapter 9.
+
+
