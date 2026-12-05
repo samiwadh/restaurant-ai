@@ -50,13 +50,16 @@ with SessionLocal() as session:
 
 with SessionLocal() as session:
     dish = session.get(Dish, 2)
-    dish.price = 9.0
-    session.commit()
+    dish.price = 9.0 # just change the attribute
+    session.commit() # -> UPDATE dishes SET price=9.0 WHERE id=1
     print("updated price:", dish.name, dish.price)
-    dish = session.get(Dish, 3)
-    dish.is_active = False          # hide from the menu, keep the history
+    
+    dish = session.delete(Dish, 3) # -> DELETE FROM dishes WHERE id=3
     session.commit()
 
+
+
+ # Relationships: navigate instead of joining
     active = session.scalars(select(Dish).where(Dish.is_active == True)).all()
     print("On the menu:", [d.name for d in active])
 
