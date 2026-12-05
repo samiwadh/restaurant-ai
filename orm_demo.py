@@ -49,20 +49,37 @@ with SessionLocal() as session:
 # update and delete
 
 with SessionLocal() as session:
-    dish = session.get(Dish, 2)
+    dish = session.get(Dish, 1) # -> SELECT * FROM dishes WHERE id=1
     dish.price = 9.0 # just change the attribute
     session.commit() # -> UPDATE dishes SET price=9.0 WHERE id=1
     print("updated price:", dish.name, dish.price)
     
-    dish = session.delete(Dish, 3) # -> DELETE FROM dishes WHERE id=3
+    # dish = session.delete(Dish, 3) # -> DELETE FROM dishes WHERE id=3
     session.commit()
 
 
 
- # Relationships: navigate instead of joining
-    active = session.scalars(select(Dish).where(Dish.is_active == True)).all()
-    print("On the menu:", [d.name for d in active])
-
+    # Relationships: navigate instead of joining
+with SessionLocal() as session:
     order = session.get(Order, 1)
-    for item in order.items:
-        print(item.quantity, "x", item.dish.name)   # Insalata still appears here
+    for item in order.items:                         
+        print(item.quantity, "x", item.dish.name, "=", item.quantity * item.dish.price)
+        
+        
+# Aggregations and joins
+
+from sqlalchemy import func
+# SQLAlchemy runs the JOIN for you
+with SessionLocal() as session:
+    stmt = (
+        select(Dish.name,
+               func.sum(OrderItem.quantity).label("units"),
+               func.sum(OrderItem.quantity * Dish.price).label("revenue"))
+        .join(OrderItem, OrderItem.dish_id == Dish.id)
+        .group_by(Dish.id)
+        .order_by(func.sum(OrderItem.quantity).desc())
+        .limit(5)
+        )
+    for name, units, revenue in session.execute(stmt):     
+    # execute() -> rows (tuples)
+        print(name, units, revenue)
