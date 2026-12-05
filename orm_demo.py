@@ -95,3 +95,27 @@ orders = session.scalars(stmt).all()
 
 ## Interviewers love this question. Answer: “I check the SQL with echo =true and fix N+1 with selectinload or a join.ˮ
 
+
+# Transactions and rollback
+
+def place_order(table_number: int, lines: list[tuple[int, int]]) -> int:
+    """lines = [(dish_id, quantity), ...]. Saves everything or nothing."""
+    with SessionLocal() as session:
+        try:
+            order = Order(table_number=table_number,items=[OrderItem(dish_id=d, quantity=q) for d, q in lines])
+            session.add(order)
+            session.commit()
+            return order.id
+        except Exception:
+            session.rollback()      # undo everything from this session
+            raise
+        
+        
+## Complex reports (window functions, CTEs) are often clearer in SQL. SQLAlchemy runs raw SQL safely
+# with named parameters:
+
+
+from sqlalchemy import text
+with SessionLocal() as session:
+    rows = session.execute(text("""select name ,price from dishes 
+                                where category=:cat order by price"""), {"cat": "Pizza"}).all()
