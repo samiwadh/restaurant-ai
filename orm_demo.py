@@ -83,3 +83,15 @@ with SessionLocal() as session:
     for name, units, revenue in session.execute(stmt):     
     # execute() -> rows (tuples)
         print(name, units, revenue)
+        
+        
+    #  The N+1 problem and eager loading
+# Looping over 100 orders and reading order.items  runs 1 query for the orders + 100 queries for the
+#items. This is the famous N + 1 problem, and it makes APIs slow. Load related rows in advance:
+    
+from sqlalchemy.orm import selectinload
+stmt = select(Order).options(selectinload(Order.items).selectinload(OrderItem.dish))
+orders = session.scalars(stmt).all()
+
+## Interviewers love this question. Answer: “I check the SQL with echo =true and fix N+1 with selectinload or a join.ˮ
+
